@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none">
+  <rect width="400" height="300" fill="#F1F5F9"/>
+  <rect x="130" y="80" width="140" height="140" rx="20" fill="#E2E8F0"/>
+  <circle cx="200" cy="150" r="42" stroke="#94A3B8" stroke-width="8" stroke-dasharray="14 10"/>
+  <circle cx="200" cy="150" r="14" fill="#64748B"/>
+  <text x="200" y="252" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600" fill="#64748B">HVAC SPARE PART</text>
+</svg>
