@@ -12,43 +12,47 @@ const adminRoutes = require('./routes/adminRoutes');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
 const ApiError = require('./utils/ApiError');
 const { isDbConnected } = require('./config/db');
+const { logSecurityEvent } = require('./utils/securityLogger');
 const {
+  ALLOWED_ORIGINS,
   globalLimiter,
   requestSanitizer,
+  csrfProtection,
+  enforceHttps,
   requireDatabase,
 } = require('./middleware/securityMiddleware');
 
 const app = express();
-app.get('/', (req, res) => {
-  res.status(200).json({
-    success: true,
-    message: 'Welcome to AirVault API',
-    status: 'Server is running',
-    database: isDbConnected() ? 'Connected' : 'Disconnected'
-  });
-});
 
-// Hide framework fingerprint header
 app.disable('x-powered-by');
+app.set('trust proxy', 1);
 
-// Security headers
+// Enforce HTTPS in production
+app.use(enforceHttps);
+
+// Comprehensive security headers
 app.use(
   helmet({
     crossOriginResourcePolicy: { policy: 'cross-origin' },
-    contentSecurityPolicy: false,
+    frameguard: { action: 'deny' },
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+    hsts: process.env.NODE_ENV === 'production' ? { maxAge: 31536000, includeSubDomains: true } : false,
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        imgSrc: ["'self'", 'data:', 'https:'],
+        objectSrc: ["'none'"],
+        frameAncestors: ["'none'"],
+      },
+    },
   })
 );
-
-const allowedOrigins = [
-  process.env.CLIENT_URL || 'http://localhost:5173',
-  'http://localhost:5173',
-  'http://127.0.0.1:5173',
-];
 
 app.use(
   cors({
     origin: (origin, cb) => {
-      if (!origin || allowedOrigins.includes(origin)) return cb(null, true);
+      if (!origin || ALLOWED_ORIGINS().includes(origin)) return cb(null, true);
+      logSecurityEvent('CORS_BLOCKED', { origin });
       return cb(new ApiError(403, 'Blocked by AirVault CORS policy'));
     },
     credentials: true,
@@ -60,11 +64,28 @@ app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 app.use(cookieParser());
 app.use(requestSanitizer);
+app.use(csrfProtection);
 
 app.use('/api', globalLimiter);
 
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+// Hardened static uploads serving (no directory listings, no dotfiles)
+app.use(
+  '/uploads',
+  express.static(path.join(__dirname, 'uploads'), {
+    index: false,
+    dotfiles: 'deny',
+    maxAge: '1d',
+  })
+);
 
+app.get('/', (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: 'Welcome to AirVault API',
+    status: 'Server is running',
+    database: isDbConnected() ? 'Connected' : 'Disconnected',
+  });
+});
 
 app.get('/api/health', (req, res) => {
   res.json({

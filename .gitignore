@@ -4,5 +4,9 @@ node_modules/
 dist/
 build/
 uploads/
+logs/
+backups/
 *.log
+*.bak
+*.sql
 .DS_Store

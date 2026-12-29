@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { User, Lock, ShieldCheck, Wrench } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -13,8 +13,16 @@ export default function LoginPage() {
   const submitLock = useRef(false);
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
   const { loading, error } = useSelector((state) => state.auth);
   const { switchDemoRole } = useAuth();
+
+  // Only allow safe internal redirect paths (prevents open-redirect attacks)
+  const rawFrom = location.state?.from?.pathname;
+  const safeFrom =
+    typeof rawFrom === 'string' && rawFrom.startsWith('/') && !rawFrom.startsWith('//')
+      ? rawFrom
+      : null;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -33,7 +41,8 @@ export default function LoginPage() {
 
     if (loginUser.fulfilled.match(result)) {
       toast.success(`Welcome back, ${result.payload?.user?.name || 'user'}`);
-      navigate(result.payload?.user?.role === 'admin' ? '/admin' : '/products');
+      const defaultDest = result.payload?.user?.role === 'admin' ? '/admin' : '/products';
+      navigate(safeFrom || defaultDest, { replace: true });
     }
   };
 

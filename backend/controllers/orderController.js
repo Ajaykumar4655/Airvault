@@ -144,6 +144,14 @@ exports.getOrderById = async (req, res, next) => {
   try {
     const order = await Order.findById(req.params.id);
     if (!order) throw new ApiError(404, 'Order not found');
+
+    // Prevent IDOR: only the owning user or an admin may inspect an order
+    const isAdmin = req.user?.role === 'admin';
+    const isOwner = order.user && req.user?._id && order.user.equals(req.user._id);
+    if (!isAdmin && !isOwner) {
+      throw new ApiError(403, 'You do not have permission to view this order.');
+    }
+
     res.json({ success: true, order });
   } catch (err) {
     next(err);

@@ -1,9 +1,8 @@
-// const User = require('../models/User');
-// const ApiError = require('../utils/ApiError');
-// const { generateToken, setAuthCookie } = require('../utils/generateToken');
 const User = require('../models/User');
 const ApiError = require('../utils/ApiError');
-const { generateToken, setAuthCookie } = require('../utils/generateToken');
+const { generateToken, setAuthCookie, clearAuthCookie } = require('../utils/generateToken');
+const { logSecurityEvent } = require('../utils/securityLogger');
+
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCK_DURATION_MS = 15 * 60 * 1000;
 
@@ -40,7 +39,9 @@ exports.register = async (req, res, next) => {
     } = req.body;
 
     const normalizedName = name.toLowerCase().trim();
-    const existingEmail = await User.findOne({ email: email.toLowerCase().trim() });
+    const normalizedEmail = email.toLowerCase().trim();
+
+    const existingEmail = await User.findOne({ email: normalizedEmail });
     if (existingEmail) {
       throw new ApiError(409, 'An account with this email already exists. Please sign in instead.');
     }
@@ -56,7 +57,7 @@ exports.register = async (req, res, next) => {
     const user = await User.create({
       name: name.trim(),
       username: normalizedName,
-      email: email.toLowerCase().trim(),
+      email: normalizedEmail,
       password,
       phone,
       company,
@@ -72,6 +73,7 @@ exports.register = async (req, res, next) => {
 
     const token = generateToken(user._id, user.role);
     setAuthCookie(res, token);
+    logSecurityEvent('AUTH_REGISTER', { ip: req.ip, userId: user._id.toString() });
 
     res.status(201).json({
       success: true,
@@ -94,11 +96,13 @@ exports.login = async (req, res, next) => {
     }).select('+password');
 
     if (!user) {
+      logSecurityEvent('AUTH_LOGIN_FAIL', { ip: req.ip, reason: 'user_not_found' });
       throw new ApiError(401, 'Invalid email/name or password.');
     }
 
     if (user.isLocked()) {
       const minsLeft = Math.ceil((user.lockUntil.getTime() - Date.now()) / 60000);
+      logSecurityEvent('AUTH_LOGIN_LOCKED', { ip: req.ip, userId: user._id.toString() });
       throw new ApiError(
         423,
         `Account temporarily locked due to repeated failed attempts. Try again in ${minsLeft} min.`
@@ -111,6 +115,9 @@ exports.login = async (req, res, next) => {
       if (user.failedLoginAttempts >= MAX_FAILED_ATTEMPTS) {
         user.lockUntil = new Date(Date.now() + LOCK_DURATION_MS);
         user.failedLoginAttempts = 0;
+        logSecurityEvent('AUTH_ACCOUNT_LOCKED', { ip: req.ip, userId: user._id.toString() });
+      } else {
+        logSecurityEvent('AUTH_LOGIN_FAIL', { ip: req.ip, userId: user._id.toString() });
       }
       await user.save({ validateBeforeSave: false });
       throw new ApiError(401, 'Invalid email/name or password.');
@@ -124,6 +131,7 @@ exports.login = async (req, res, next) => {
 
     const token = generateToken(user._id, user.role);
     setAuthCookie(res, token);
+    logSecurityEvent('AUTH_LOGIN_SUCCESS', { ip: req.ip, userId: user._id.toString(), role: user.role });
 
     res.json({
       success: true,
@@ -136,7 +144,7 @@ exports.login = async (req, res, next) => {
 };
 
 exports.logout = (req, res) => {
-  res.clearCookie('airvault_token');
+  clearAuthCookie(res);
   res.json({ success: true, message: 'Signed out successfully.' });
 };
 

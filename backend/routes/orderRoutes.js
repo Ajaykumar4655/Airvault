@@ -6,13 +6,32 @@ const {
   orderLimiter,
   preventDuplicateRequest,
   requireDatabase,
+  validateObjectId,
 } = require('../middleware/securityMiddleware');
+const {
+  createOrderValidator,
+  updateOrderStatusValidator,
+} = require('../validators/orderValidator');
 
 router.use(requireDatabase);
-router.post('/', orderLimiter, preventDuplicateRequest(5000), optionalAuth, orderController.createOrder);
+router.post(
+  '/',
+  orderLimiter,
+  preventDuplicateRequest(5000),
+  optionalAuth,
+  createOrderValidator,
+  orderController.createOrder
+);
 router.get('/my', protect, orderController.getMyOrders);
 router.get('/', protect, authorize('admin'), orderController.getAllOrders);
-router.get('/:id', protect, orderController.getOrderById);
-router.patch('/:id/status', protect, authorize('admin'), orderController.updateOrderStatus);
+router.get('/:id', protect, validateObjectId('id'), orderController.getOrderById);
+router.patch(
+  '/:id/status',
+  protect,
+  authorize('admin'),
+  validateObjectId('id'),
+  updateOrderStatusValidator,
+  orderController.updateOrderStatus
+);
 
 module.exports = router;
