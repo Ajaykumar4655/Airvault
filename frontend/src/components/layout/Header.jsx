@@ -21,7 +21,7 @@ import { setFilters } from '../../redux/productSlice';
 import { toggleTradePricePreview } from '../../redux/uiSlice';
 import logoUrl from '../../assets/logo.svg';
 
-const NAV_LINKS = [
+export const DEFAULT_NAV_LINKS = [
   { to: '/', label: 'Home' },
   { to: '/products', label: 'Parts Catalogue' },
   { to: '/products?category=compressors', label: 'Compressors' },
@@ -30,7 +30,15 @@ const NAV_LINKS = [
   { to: '/orders', label: 'Track Orders' },
 ];
 
-export default function Header() {
+export default function Header({
+  navLinks = DEFAULT_NAV_LINKS,
+  logo = logoUrl,
+  searchPlaceholder = 'Search SKU, compressor model, capacitor µF, brand...',
+  searchButtonLabel = 'Search',
+  loginLabel = 'Trade Login',
+  cartLabel = 'Cart',
+  tradeCtaLabel = 'Apply for Trade Credit Account →',
+} = {}) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const navigate = useNavigate();
@@ -97,7 +105,7 @@ export default function Header() {
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
           <Link to="/" className="flex items-center shrink-0">
-            <img src={logoUrl} alt="AirVault — Advanced Air Parts" className="h-10 w-auto" />
+            <img src={logo} alt="AirVault — Advanced Air Parts" className="h-10 w-auto" />
           </Link>
         </div>
 
@@ -109,14 +117,14 @@ export default function Header() {
               type="search"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search SKU, compressor model, capacitor µF, brand..."
+              placeholder={searchPlaceholder}
               className="w-full rounded-xl border border-slate-300 bg-slate-50 py-2.5 pl-10 pr-24 text-sm text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-100"
             />
             <button
               type="submit"
               className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-lg bg-sky-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-sky-700 cursor-pointer"
             >
-              Search
+              {searchButtonLabel}
             </button>
           </div>
         </form>
@@ -157,7 +165,7 @@ export default function Header() {
               className="hidden sm:inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
             >
               <User className="h-4 w-4 text-slate-500" />
-              <span>Trade Login</span>
+              <span>{loginLabel}</span>
             </Link>
           )}
 
@@ -168,7 +176,7 @@ export default function Header() {
             aria-label="Open order cart"
           >
             <ShoppingCart className="h-4 w-4 text-sky-400" />
-            <span className="hidden sm:inline">Cart</span>
+            <span className="hidden sm:inline">{cartLabel}</span>
             <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-sky-500 px-1.5 text-[11px] font-bold text-white">
               {itemCount}
             </span>
@@ -180,7 +188,7 @@ export default function Header() {
       <nav className="hidden border-t border-slate-100 bg-slate-50/70 lg:block">
         <div className="container-page flex items-center justify-between py-2">
           <ul className="flex items-center gap-1">
-            {NAV_LINKS.map((link) => (
+            {navLinks.map((link) => (
               <li key={link.label}>
                 <NavLink
                   to={link.to}
@@ -202,7 +210,7 @@ export default function Header() {
             to="/register"
             className="text-xs font-semibold text-sky-700 hover:text-sky-800"
           >
-            Apply for Trade Credit Account →
+            {tradeCtaLabel}
           </Link>
         </div>
       </nav>
@@ -226,7 +234,7 @@ export default function Header() {
             </button>
           </form>
           <ul className="space-y-1">
-            {NAV_LINKS.map((link) => (
+            {navLinks.map((link) => (
               <li key={link.label}>
                 <Link
                   to={link.to}

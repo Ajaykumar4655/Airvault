@@ -10,6 +10,7 @@ const orderRoutes = require('./routes/orderRoutes');
 const shippingRoutes = require('./routes/shippingRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const { notFound, errorHandler } = require('./middleware/errorMiddleware');
+const ApiError = require('./utils/ApiError');
 const { isDbConnected } = require('./config/db');
 const {
   globalLimiter,
@@ -18,6 +19,14 @@ const {
 } = require('./middleware/securityMiddleware');
 
 const app = express();
+app.get('/', (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: 'Welcome to AirVault API',
+    status: 'Server is running',
+    database: isDbConnected() ? 'Connected' : 'Disconnected'
+  });
+});
 
 // Hide framework fingerprint header
 app.disable('x-powered-by');
@@ -40,7 +49,7 @@ app.use(
   cors({
     origin: (origin, cb) => {
       if (!origin || allowedOrigins.includes(origin)) return cb(null, true);
-      return cb(new Error('Blocked by AirVault CORS policy'));
+      return cb(new ApiError(403, 'Blocked by AirVault CORS policy'));
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
@@ -55,6 +64,7 @@ app.use(requestSanitizer);
 app.use('/api', globalLimiter);
 
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+
 
 app.get('/api/health', (req, res) => {
   res.json({

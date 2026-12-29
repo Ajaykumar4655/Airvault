@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { MapPin, Phone, Mail, Clock, ShieldCheck, Truck } from 'lucide-react';
 import { COMPANY, CATEGORIES } from '../../utils/constants';
 
-export default function Footer() {
+export default function Footer({ company = COMPANY, categories = CATEGORIES }) {
   const year = new Date().getFullYear();
 
   return (
@@ -20,7 +20,7 @@ export default function Footer() {
                   Air<span className="text-sky-400">Vault</span>
                 </p>
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                  {COMPANY.name}
+                  {company.name}
                 </p>
               </div>
             </div>
@@ -30,7 +30,7 @@ export default function Footer() {
             </p>
             <div className="mt-4 inline-flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-xs text-slate-300">
               <ShieldCheck className="h-4 w-4 text-amber-400 shrink-0" />
-              <span>ABN: {COMPANY.abn} • ARCtick Ready</span>
+              <span>ABN: {company.abn} • ARCtick Ready</span>
             </div>
           </div>
 
@@ -40,7 +40,7 @@ export default function Footer() {
               HVAC Categories
             </h3>
             <ul className="space-y-2 text-sm">
-              {CATEGORIES.map((cat) => (
+              {categories.map((cat) => (
                 <li key={cat.id}>
                   <Link
                     to={`/products?category=${cat.slug}`}
@@ -99,23 +99,23 @@ export default function Footer() {
             <ul className="space-y-3 text-sm text-slate-400">
               <li className="flex items-start gap-2.5">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-sky-400" />
-                <span>{COMPANY.address}</span>
+                <span>{company.address}</span>
               </li>
               <li className="flex items-center gap-2.5">
                 <Phone className="h-4 w-4 shrink-0 text-sky-400" />
-                <a href={COMPANY.phoneHref} className="hover:text-white transition">
-                  {COMPANY.phone}
+                <a href={company.phoneHref} className="hover:text-white transition">
+                  {company.phone}
                 </a>
               </li>
               <li className="flex items-center gap-2.5">
                 <Mail className="h-4 w-4 shrink-0 text-sky-400" />
-                <a href={`mailto:${COMPANY.email}`} className="hover:text-white transition">
-                  {COMPANY.email}
+                <a href={`mailto:${company.email}`} className="hover:text-white transition">
+                  {company.email}
                 </a>
               </li>
               <li className="flex items-start gap-2.5">
                 <Clock className="mt-0.5 h-4 w-4 shrink-0 text-sky-400" />
-                <span>{COMPANY.hours}</span>
+                <span>{company.hours}</span>
               </li>
             </ul>
           </div>
@@ -125,7 +125,7 @@ export default function Footer() {
       <div className="border-t border-slate-800 bg-slate-950/80">
         <div className="container-page flex flex-col items-center justify-between gap-2 py-4 text-xs text-slate-500 sm:flex-row">
           <p>
-            © {year} {COMPANY.name} ({COMPANY.suburb}). All rights reserved.
+            © {year} {company.name} ({company.suburb}). All rights reserved.
           </p>
           <p>Prices shown in AUD (ex-GST unless stated). Trade accounts verified via ABN.</p>
         </div>

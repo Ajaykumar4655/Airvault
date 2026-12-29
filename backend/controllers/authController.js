@@ -1,7 +1,9 @@
+// const User = require('../models/User');
+// const ApiError = require('../utils/ApiError');
+// const { generateToken, setAuthCookie } = require('../utils/generateToken');
 const User = require('../models/User');
 const ApiError = require('../utils/ApiError');
 const { generateToken, setAuthCookie } = require('../utils/generateToken');
-
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCK_DURATION_MS = 15 * 60 * 1000;
 
